@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Cookie Order Manager</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600&family=Kanit:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #faf8f5;
+    --surface: #ffffff;
+    --surface2: #f5f2ee;
+    --border: #e8e2d9;
+    --border2: #d4ccbf;
+    --text: #2a2118;
+    --text2: #6b5e4e;
+    --text3: #9c8f82;
+    --accent: #c4703a;
+    --accent-light: #f5ede5;
+    --accent-dark: #9e5528;
+    --green: #3a7d5a;
+    --green-light: #e8f5ee;
+    --red: #c44040;
+    --red-light: #faeaea;
+    --amber: #c4973a;
+    --amber-light: #fdf5e5;
+    --shadow: 0 1px 3px rgba(42,33,24,0.08), 0 4px 16px rgba(42,33,24,0.04);
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Sarabun', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 15px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* ─── CONFIG OVERLAY ─── */
+  #config-overlay {
+    position: fixed; inset: 0; background: rgba(42,33,24,0.55);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 1000; padding: 16px;
+  }
+  .config-box {
+    background: var(--surface); border-radius: 20px;
+    padding: 2rem; width: 100%; max-width: 460px;
+    box-shadow: 0 20px 60px rgba(42,33,24,0.2);
+  }
+  .config-box h2 { font-family: 'Kanit', sans-serif; font-size: 20px; margin-bottom: 4px; }
+  .config-box p { font-size: 13px; color: var(--text2); margin-bottom: 20px; }
+  .config-box label { font-size: 13px; font-weight: 500; color: var(--text2); display: block; margin-bottom: 4px; }
+  .config-box input {
+    width: 100%; padding: 10px 14px; border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm); font-family: 'Sarabun', sans-serif;
+    font-size: 14px; background: var(--bg); color: var(--text);
+    margin-bottom: 12px; transition: border-color 0.2s;
+  }
+  .config-box input:focus { outline: none; border-color: var(--accent); }
+
+  /* ─── LAYOUT ─── */
+  .app-header {
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 0 20px; display: flex; align-items: center; gap: 12px;
+    height: 60px; position: sticky; top: 0; z-index: 100;
+  }
+  .app-logo { font-family: 'Kanit', sans-serif; font-size: 18px; font-weight: 600; color: var(--accent); }
+  .app-logo span { color: var(--text); font-weight: 400; }
+  .header-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+  .round-badge {
+    background: var(--accent-light); color: var(--accent-dark);
+    padding: 4px 12px; border-radius: 20px; font-size: 13px; font-weight: 500;
+  }
+  .btn-settings {
+    background: none; border: 1px solid var(--border); border-radius: var(--radius-sm);
+    padding: 6px 12px; font-size: 13px; cursor: pointer; color: var(--text2);
+    font-family: 'Sarabun', sans-serif;
+  }
+  .btn-settings:hover { background: var(--surface2); }
+
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: var(--surface); border-top: 1px solid var(--border);
+    display: flex; z-index: 100;
+  }
+  .nav-item {
+    flex: 1; display: flex; flex-direction: column; align-items: center;
+    padding: 10px 4px 8px; cursor: pointer; border: none; background: none;
+    color: var(--text3); font-family: 'Sarabun', sans-serif; font-size: 11px;
+    transition: color 0.2s; gap: 4px;
+  }
+  .nav-item.active { color: var(--accent); }
+  .nav-item svg { width: 22px; height: 22px; }
+  .nav-dot {
+    width: 6px; height: 6px; background: var(--accent);
+    border-radius: 50%; position: absolute; top: 8px; right: calc(50% - 14px);
+    display: none;
+  }
+  .nav-item.has-badge .nav-dot { display: block; }
+
+  .main-content { padding: 16px 16px 80px; max-width: 600px; margin: 0 auto; }
+
+  /* ─── SCREENS ─── */
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  /* ─── CARDS & COMPONENTS ─── */
+  .card {
+    background: var(--surface); border-radius: var(--radius);
+    border: 1px solid var(--border); box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .card-header {
+    padding: 14px 16px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .card-title { font-family: 'Kanit', sans-serif; font-size: 15px; font-weight: 500; }
+  .card-body { padding: 16px; }
+
+  .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+  .stat-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px 12px; text-align: center;
+  }
+  .stat-val { font-family: 'Kanit', sans-serif; font-size: 22px; font-weight: 600; color: var(--text); }
+  .stat-lbl { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+  /* ─── FORM ─── */
+  .form-group { margin-bottom: 14px; }
+  .form-label { font-size: 13px; font-weight: 500; color: var(--text2); display: block; margin-bottom: 5px; }
+  .form-input, .form-select {
+    width: 100%; padding: 10px 14px; border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm); font-family: 'Sarabun', sans-serif;
+    font-size: 15px; background: var(--bg); color: var(--text);
+    transition: border-color 0.2s, box-shadow 0.2s;
+    appearance: none;
+  }
+  .form-input:focus, .form-select:focus {
+    outline: none; border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(196,112,58,0.12);
+  }
+
+  /* ─── PRODUCT PICKER ─── */
+  .product-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+  .product-row {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--surface); border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm); padding: 10px 14px;
+    transition: border-color 0.2s;
+  }
+  .product-row.selected { border-color: var(--accent); background: var(--accent-light); }
+  .product-name { flex: 1; font-size: 14px; font-weight: 500; }
+  .product-price { font-size: 13px; color: var(--text2); }
+  .qty-control { display: flex; align-items: center; gap: 8px; }
+  .qty-btn {
+    width: 30px; height: 30px; border-radius: 50%;
+    border: 1.5px solid var(--border2); background: var(--surface);
+    cursor: pointer; font-size: 18px; line-height: 1;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text); transition: all 0.15s;
+  }
+  .qty-btn:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .qty-num { font-size: 15px; font-weight: 600; min-width: 24px; text-align: center; }
+
+  /* ─── ORDER SUMMARY ─── */
+  .order-summary {
+    background: var(--surface2); border-radius: var(--radius-sm);
+    padding: 14px 16px; margin-bottom: 14px;
+  }
+  .summary-row { display: flex; justify-content: space-between; font-size: 13px; color: var(--text2); padding: 3px 0; }
+  .summary-total { display: flex; justify-content: space-between; font-size: 16px; font-weight: 600; padding-top: 10px; margin-top: 8px; border-top: 1px solid var(--border); }
+
+  /* ─── BUTTONS ─── */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 12px 20px; border-radius: var(--radius-sm); border: none;
+    font-family: 'Sarabun', sans-serif; font-size: 15px; font-weight: 500;
+    cursor: pointer; transition: all 0.15s; text-decoration: none;
+  }
+  .btn-full { width: 100%; }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: var(--accent-dark); }
+  .btn-primary:active { transform: scale(0.98); }
+  .btn-outline { background: transparent; border: 1.5px solid var(--border2); color: var(--text2); }
+  .btn-outline:hover { background: var(--surface2); }
+  .btn-ghost { background: transparent; border: none; color: var(--text2); padding: 8px 12px; }
+  .btn-danger { background: var(--red); color: #fff; }
+  .btn-success { background: var(--green); color: #fff; }
+
+  /* ─── BADGES ─── */
+  .badge {
+    display: inline-block; padding: 3px 10px; border-radius: 20px;
+    font-size: 12px; font-weight: 500;
+  }
+  .badge-paid { background: var(--green-light); color: var(--green); }
+  .badge-unpaid { background: var(--red-light); color: var(--red); }
+  .badge-pending { background: var(--amber-light); color: var(--amber); }
+
+  /* ─── ORDER LIST ─── */
+  .order-item {
+    padding: 14px 16px; border-bottom: 1px solid var(--border);
+    cursor: pointer; transition: background 0.15s;
+    display: flex; align-items: flex-start; gap: 12px;
+  }
+  .order-item:last-child { border-bottom: none; }
+  .order-item:hover { background: var(--surface2); }
+  .order-num {
+    width: 38px; height: 38px; border-radius: var(--radius-sm);
+    background: var(--accent-light); color: var(--accent-dark);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Kanit', sans-serif; font-size: 13px; font-weight: 600;
+    flex-shrink: 0;
+  }
+  .order-info { flex: 1; min-width: 0; }
+  .order-customer { font-weight: 500; font-size: 14px; }
+  .order-meta { font-size: 12px; color: var(--text3); margin-top: 2px; }
+  .order-right { text-align: right; flex-shrink: 0; }
+  .order-total { font-family: 'Kanit', sans-serif; font-weight: 600; font-size: 15px; }
+
+  /* ─── DETAIL MODAL ─── */
+  #detail-modal {
+    position: fixed; inset: 0; background: rgba(42,33,24,0.5);
+    display: none; align-items: flex-end; z-index: 200;
+    padding: 0;
+  }
+  #detail-modal.open { display: flex; }
+  .modal-sheet {
+    background: var(--surface); border-radius: 20px 20px 0 0;
+    width: 100%; max-height: 85vh; overflow-y: auto;
+    padding: 20px 20px 32px;
+    animation: slideUp 0.25s ease;
+  }
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  .modal-handle { width: 40px; height: 4px; background: var(--border2); border-radius: 2px; margin: 0 auto 16px; }
+  .modal-title { font-family: 'Kanit', sans-serif; font-size: 18px; font-weight: 600; margin-bottom: 16px; }
+  .detail-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+  .detail-row:last-child { border-bottom: none; }
+  .detail-label { color: var(--text2); }
+
+  /* ─── STEPS ─── */
+  .steps { display: flex; gap: 6px; margin-bottom: 16px; }
+  .step-bar { height: 4px; flex: 1; border-radius: 2px; background: var(--border); transition: background 0.3s; }
+  .step-bar.done { background: var(--accent); }
+
+  /* ─── PRODUCT MANAGEMENT ─── */
+  .prod-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 16px; border-bottom: 1px solid var(--border);
+  }
+  .prod-item:last-child { border-bottom: none; }
+  .prod-icon {
+    width: 36px; height: 36px; border-radius: 8px; background: var(--accent-light);
+    display: flex; align-items: center; justify-content: center; font-size: 18px;
+    flex-shrink: 0;
+  }
+  .prod-detail { flex: 1; }
+  .prod-name { font-weight: 500; font-size: 14px; }
+  .prod-id { font-size: 11px; color: var(--text3); }
+  .prod-price { font-family: 'Kanit', sans-serif; font-weight: 600; color: var(--accent); }
+
+  /* ─── LOADING ─── */
+  .loading { text-align: center; padding: 32px; color: var(--text3); font-size: 14px; }
+  .spinner {
+    width: 28px; height: 28px; border: 3px solid var(--border);
+    border-top-color: var(--accent); border-radius: 50%;
+    animation: spin 0.7s linear infinite; margin: 0 auto 10px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ─── TOAST ─── */
+  #toast {
+    position: fixed; bottom: 88px; left: 50%; transform: translateX(-50%) translateY(8px);
+    background: #2a2118; color: #fff; padding: 10px 20px; border-radius: 20px;
+    font-size: 14px; opacity: 0; transition: all 0.25s; pointer-events: none;
+    white-space: nowrap; z-index: 500;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ─── EMPTY STATE ─── */
+  .empty { text-align: center; padding: 40px 20px; color: var(--text3); }
+  .empty-icon { font-size: 40px; margin-bottom: 10px; }
+  .empty p { font-size: 14px; }
+
+  /* ─── ROUND SELECTOR ─── */
+  .round-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+  .round-chip {
+    padding: 6px 16px; border-radius: 20px; border: 1.5px solid var(--border);
+    background: var(--surface); cursor: pointer; font-size: 13px;
+    transition: all 0.15s; font-family: 'Sarabun', sans-serif;
+  }
+  .round-chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  .section-title {
+    font-family: 'Kanit', sans-serif; font-size: 14px; font-weight: 500;
+    color: var(--text3); margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.05em;
+  }
+
+  @media (min-width: 600px) {
+    .stat-grid { grid-template-columns: repeat(3, 1fr); }
+    .main-content { padding: 20px 20px 88px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- CONFIG OVERLAY -->
+<div id="config-overlay">
+  <div class="config-box">
+    <h2>🍪 ตั้งค่าระบบ</h2>
+    <p>ใส่ URL ของ Google Apps Script Web App ก่อนเริ่มใช้งาน</p>
+    <label>Apps Script Web App URL</label>
+    <input type="text" id="config-url" placeholder="https://script.google.com/macros/s/xxx/exec" />
+    <label>ชื่อร้าน (ไม่บังคับ)</label>
+    <input type="text" id="config-shop" placeholder="เช่น Cookie House" value="Cookie House" />
+    <button class="btn btn-primary btn-full" onclick="saveConfig()">บันทึกและเริ่มใช้งาน</button>
+  </div>
+</div>
+
+<!-- APP HEADER -->
+<header class="app-header">
+  <div class="app-logo" id="shop-name-header">Cookie <span>Manager</span></div>
+  <div class="header-right">
+    <div class="round-badge" id="active-round-badge">รอบ: —</div>
+    <button class="btn-settings" onclick="openConfig()">⚙️</button>
+  </div>
+</header>
+
+<!-- MAIN CONTENT -->
+<main class="main-content">
+
+  <!-- SCREEN: HOME DASHBOARD -->
+  <div class="screen active" id="screen-home">
+    <div style="margin-bottom:16px;">
+      <div class="section-title">ภาพรวมทั้งหมด</div>
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="stat-val" id="stat-orders">—</div>
+          <div class="stat-lbl">ออร์เดอร์ทั้งหมด</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val" id="stat-revenue">—</div>
+          <div class="stat-lbl">รายรับรวม (฿)</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val" id="stat-unpaid">—</div>
+          <div class="stat-lbl">ค้างชำระ</div>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-bottom:16px;">
+      <div class="section-title">เลือกรอบบิล</div>
+      <div class="round-row" id="round-selector"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">ออร์เดอร์ล่าสุด</span>
+        <button class="btn btn-ghost" onclick="loadOrders(); showScreen('orders')">ดูทั้งหมด →</button>
+      </div>
+      <div id="recent-orders-list">
+        <div class="loading"><div class="spinner"></div>กำลังโหลด...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCREEN: NEW ORDER -->
+  <div class="screen" id="screen-new-order">
+    <div class="steps" id="order-steps">
+      <div class="step-bar done" id="s1"></div>
+      <div class="step-bar" id="s2"></div>
+      <div class="step-bar" id="s3"></div>
+    </div>
+
+    <!-- Step 1: Customer Info -->
+    <div id="new-step1">
+      <div class="section-title">ขั้นตอน 1 / 3 — ข้อมูลลูกค้า</div>
+      <div class="card card-body" style="margin-bottom:14px;">
+        <div class="form-group">
+          <label class="form-label">ชื่อลูกค้า *</label>
+          <input class="form-input" id="n-customer" type="text" placeholder="ชื่อ-นามสกุล หรือ ชื่อเล่น" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">รอบบิล</label>
+          <select class="form-select" id="n-round"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">สถานะชำระเงิน</label>
+          <select class="form-select" id="n-payment">
+            <option value="ยังไม่ชำระ">ยังไม่ชำระ</option>
+            <option value="ชำระแล้ว">ชำระแล้ว</option>
+            <option value="มัดจำแล้ว">มัดจำแล้ว</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn btn-primary btn-full" onclick="newOrderStep(2)">ถัดไป → เลือกเมนู</button>
+    </div>
+
+    <!-- Step 2: Product Selection -->
+    <div id="new-step2" style="display:none;">
+      <div class="section-title">ขั้นตอน 2 / 3 — เลือกเมนูคุกกี้</div>
+      <div class="product-list" id="product-picker">
+        <div class="loading"><div class="spinner"></div>กำลังโหลดเมนู...</div>
+      </div>
+      <div class="order-summary">
+        <div class="summary-row"><span>จำนวนรวม</span><span id="n-total-qty">0 ชิ้น</span></div>
+        <div class="summary-total"><span>ยอดรวม</span><span id="n-total-price">฿0</span></div>
+      </div>
+      <button class="btn btn-primary btn-full" onclick="newOrderStep(3)" style="margin-bottom:8px;">ถัดไป → สรุปออร์เดอร์</button>
+      <button class="btn btn-outline btn-full" onclick="newOrderStep(1)">← ย้อนกลับ</button>
+    </div>
+
+    <!-- Step 3: Confirm -->
+    <div id="new-step3" style="display:none;">
+      <div class="section-title">ขั้นตอน 3 / 3 — ยืนยันออร์เดอร์</div>
+      <div class="card" style="margin-bottom:14px;">
+        <div class="card-header"><span class="card-title">ข้อมูลลูกค้า</span></div>
+        <div class="card-body">
+          <div class="detail-row"><span class="detail-label">ชื่อ</span><span id="c-customer">—</span></div>
+          <div class="detail-row"><span class="detail-label">รอบ</span><span id="c-round">—</span></div>
+          <div class="detail-row"><span class="detail-label">การชำระ</span><span id="c-payment">—</span></div>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:14px;">
+        <div class="card-header"><span class="card-title">รายการสั่ง</span></div>
+        <div id="confirm-items"></div>
+        <div class="card-body" style="padding-top:0;">
+          <div class="summary-total" style="padding-top:12px;margin-top:0;border-top:1px solid var(--border);">
+            <span>ยอดรวม</span><span id="c-total">฿0</span>
+          </div>
+        </div>
+      </div>
+      <button class="btn btn-primary btn-full" id="submit-btn" onclick="submitOrder()" style="margin-bottom:8px;">บันทึกออร์เดอร์ ✓</button>
+      <button class="btn btn-outline btn-full" onclick="newOrderStep(2)">← แก้ไขเมนู</button>
+    </div>
+  </div>
+
+  <!-- SCREEN: ORDERS LIST -->
+  <div class="screen" id="screen-orders">
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;">
+      <div class="section-title" style="margin:0;">ออร์เดอร์ทั้งหมด</div>
+      <select class="form-select" id="filter-round" style="width:auto;padding:6px 12px;font-size:13px;" onchange="filterOrders()">
+        <option value="">ทุกรอบ</option>
+      </select>
+    </div>
+    <div class="card">
+      <div id="orders-list">
+        <div class="loading"><div class="spinner"></div>กำลังโหลด...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCREEN: PRODUCTS -->
+  <div class="screen" id="screen-products">
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;">
+      <div class="section-title" style="margin:0;">จัดการเมนู</div>
+      <button class="btn btn-primary" onclick="openAddProduct()" style="padding:8px 14px;font-size:13px;">+ เพิ่มเมนู</button>
+    </div>
+    <div class="card">
+      <div id="products-list">
+        <div class="loading"><div class="spinner"></div>กำลังโหลด...</div>
+      </div>
+    </div>
+
+    <!-- Add Product Form -->
+    <div id="add-product-form" style="display:none; margin-top:16px;">
+      <div class="card card-body">
+        <div class="card-title" style="margin-bottom:14px; font-family:'Kanit',sans-serif;">เพิ่มเมนูใหม่</div>
+        <div class="form-group">
+          <label class="form-label">รหัสสินค้า (ProductID) *</label>
+          <input class="form-input" id="p-id" type="text" placeholder="เช่น P005" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">ชื่อสินค้า *</label>
+          <input class="form-input" id="p-name" type="text" placeholder="เช่น บัตเตอร์สก็อตช์" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">ราคา (บาท/ชิ้น) *</label>
+          <input class="form-input" id="p-price" type="number" placeholder="35" />
+        </div>
+        <button class="btn btn-success btn-full" onclick="saveProduct()" style="margin-bottom:8px;">บันทึกเมนู</button>
+        <button class="btn btn-outline btn-full" onclick="document.getElementById('add-product-form').style.display='none'">ยกเลิก</button>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- BOTTOM NAV -->
+<nav class="bottom-nav">
+  <button class="nav-item active" id="nav-home" onclick="showScreen('home'); loadDashboard();">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    หน้าหลัก
+    <div class="nav-dot"></div>
+  </button>
+  <button class="nav-item" id="nav-new-order" onclick="showScreen('new-order'); initNewOrder();">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+    รับออร์เดอร์
+  </button>
+  <button class="nav-item" id="nav-orders" onclick="showScreen('orders'); loadOrders();">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+    ออร์เดอร์
+  </button>
+  <button class="nav-item" id="nav-products" onclick="showScreen('products'); loadProducts();">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+    เมนู
+  </button>
+</nav>
+
+<!-- DETAIL MODAL -->
+<div id="detail-modal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="modal-title">รายละเอียดออร์เดอร์</div>
+    <div id="modal-content"></div>
+    <div style="margin-top:16px; display:flex; gap:8px;">
+      <button class="btn btn-outline btn-full" id="modal-toggle-pay" onclick="togglePayment()">เปลี่ยนสถานะชำระ</button>
+      <button class="btn btn-ghost" onclick="closeModal()">ปิด</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ─── CONFIG ───────────────────────────────────────────────
+let SCRIPT_URL = localStorage.getItem('scriptUrl') || '';
+let SHOP_NAME = localStorage.getItem('shopName') || 'Cookie Manager';
+let activeRound = localStorage.getItem('activeRound') || '';
+
+// State
+let allOrders = [];
+let allProducts = [];
+let currentOrderNum = null;
+const qty = {};
+// Cache รายละเอียดสินค้าต่อออร์เดอร์ { orderNumber: [{Product,Qty,Price}] }
+const orderDetailsCache = {};
+// รอบ dynamic ที่ดึงจาก Sheet (ใช้แทน ROUNDS static)
+let dynamicRounds = [];
+const ROUNDS = ['รอบ 1', 'รอบ 2', 'รอบ 3', 'รอบ 4', 'รอบ 5', 'รอบพิเศษ'];
+
+function saveConfig() {
+  const url = document.getElementById('config-url').value.trim();
+  const shop = document.getElementById('config-shop').value.trim() || 'Cookie Manager';
+  if (!url || !url.startsWith('https://')) { toast('กรุณาใส่ URL ที่ถูกต้อง'); return; }
+  SCRIPT_URL = url;
+  SHOP_NAME = shop;
+  localStorage.setItem('scriptUrl', url);
+  localStorage.setItem('shopName', shop);
+  document.getElementById('config-overlay').style.display = 'none';
+  document.getElementById('shop-name-header').innerHTML = shop.split(' ')[0] + ' <span>' + (shop.split(' ')[1] || 'Manager') + '</span>';
+  loadDashboard();
+  toast('บันทึกการตั้งค่าแล้ว ✓');
+}
+
+function openConfig() {
+  document.getElementById('config-url').value = SCRIPT_URL;
+  document.getElementById('config-overlay').style.display = 'flex';
+}
+
+// ─── API CALL ─────────────────────────────────────────────
+async function api(params) {
+  if (!SCRIPT_URL) { toast('กรุณาตั้งค่า URL ก่อน'); throw new Error('No URL'); }
+  const url = new URL(SCRIPT_URL);
+  Object.entries(params).forEach(([k,v]) => url.searchParams.append(k, v));
+  const res = await fetch(url.toString());
+  return res.json();
+}
+
+async function apiPost(data) {
+  if (!SCRIPT_URL) { toast('กรุณาตั้งค่า URL ก่อน'); throw new Error('No URL'); }
+  const res = await fetch(SCRIPT_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+    mode: 'no-cors'
+  });
+  return { ok: true };
+}
+
+// ─── SCREENS ─────────────────────────────────────────────
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+  const navEl = document.getElementById('nav-' + name);
+  if (navEl) navEl.classList.add('active');
+}
+
+// ─── ROUNDS ──────────────────────────────────────────────
+/**
+ * สร้าง round name ถัดไปอัตโนมัติ
+ * รูปแบบ: "รอบ YYYY-WW" (ปี-สัปดาห์ ISO)
+ * ทำให้รอบใหม่สร้างตัวเองทุกสัปดาห์โดยไม่ต้องกำหนดเอง
+ */
+function getWeekLabel(date) {
+  const d = new Date(date);
+  d.setHours(0,0,0,0);
+  d.setDate(d.getDate() + 3 - (d.getDay() + 6) % 7); // Thursday of this week
+  const week1 = new Date(d.getFullYear(), 0, 4);
+  const weekNum = 1 + Math.round(((d - week1) / 86400000 - 3 + (week1.getDay() + 6) % 7) / 7);
+  return `รอบ ${d.getFullYear()}-W${String(weekNum).padStart(2,'0')}`;
+}
+
+/**
+ * คำนวณรอบสำหรับ New Order:
+ * - last round ที่มีใน Sheet (รอบปัจจุบัน)
+ * - next round = สัปดาห์ถัดไป
+ */
+function computeNewOrderRounds(orders) {
+  // หารอบทั้งหมดที่มีในระบบ เรียงตาม string (YYYY-WW เรียงได้ถูกต้อง)
+  const existing = [...new Set(orders.map(o => o.Round).filter(Boolean))].sort();
+  const lastRound = existing.length ? existing[existing.length - 1] : null;
+
+  // คำนวณรอบสัปดาห์ปัจจุบันและถัดไป
+  const now = new Date();
+  const currentWeek = getWeekLabel(now);
+  const nextWeekDate = new Date(now); nextWeekDate.setDate(now.getDate() + 7);
+  const nextWeek = getWeekLabel(nextWeekDate);
+
+  // รวม: last existing + สัปดาห์ปัจจุบัน + สัปดาห์ถัดไป (deduplicate)
+  const candidates = [...new Set([lastRound, currentWeek, nextWeek].filter(Boolean))];
+  return candidates;
+}
+
+/**
+ * Render round selector ในหน้าหลัก: แสดง 5 รอบล่าสุดจาก Sheet
+ * (ไม่ใช้ ROUNDS static อีกต่อไป)
+ */
+function renderRoundSelector() {
+  const container = document.getElementById('round-selector');
+  const filterRound = document.getElementById('filter-round');
+
+  // 5 รอบล่าสุดจาก dynamicRounds (เรียงใหม่ล่าสุดก่อน)
+  const latest5 = [...dynamicRounds].sort().reverse().slice(0, 5).reverse();
+
+  container.innerHTML = '';
+  filterRound.innerHTML = '<option value="">ทุกรอบ</option>';
+
+  (latest5.length ? latest5 : ROUNDS).forEach(r => {
+    const chip = document.createElement('button');
+    chip.className = 'round-chip' + (r === activeRound ? ' active' : '');
+    chip.textContent = r;
+    chip.onclick = () => {
+      activeRound = r;
+      localStorage.setItem('activeRound', r);
+      renderRoundSelector();
+      document.getElementById('active-round-badge').textContent = 'รอบ: ' + r;
+    };
+    container.appendChild(chip);
+    const opt = document.createElement('option');
+    opt.value = r; opt.textContent = r;
+    filterRound.appendChild(opt);
+  });
+
+  document.getElementById('active-round-badge').textContent =
+    activeRound ? 'รอบ: ' + activeRound : 'รอบ: —';
+}
+
+// ─── DASHBOARD ───────────────────────────────────────────
+async function loadDashboard() {
+  try {
+    // โหลด orders
+    const data = await api({ action: 'getOrders' });
+    allOrders = data.orders || [];
+
+    // สร้าง dynamicRounds จากข้อมูลจริง
+    dynamicRounds = [...new Set(allOrders.map(o => o.Round).filter(Boolean))];
+
+    renderRoundSelector();
+
+    // stat: นับทั้งหมด ไม่แบ่ง "วันนี้" เพราะรอบส่งสัปดาห์ละครั้ง
+    const unpaid = allOrders.filter(o => o.PaymentStatus !== 'ชำระแล้ว').length;
+    const totalRevenue = allOrders.reduce((s,o) => s + (parseFloat(o.TotalPrice)||0), 0);
+    document.getElementById('stat-orders').textContent = allOrders.length;
+    document.getElementById('stat-revenue').textContent = totalRevenue.toLocaleString();
+    document.getElementById('stat-unpaid').textContent = unpaid;
+
+    // โหลด OrderDetail ของทุก order เพื่อ cache (batch)
+    await loadAllOrderDetails(allOrders);
+
+    // แสดง 5 ออร์เดอร์ล่าสุด
+    renderRecentOrders(allOrders.slice(-5).reverse());
+  } catch(e) {
+    document.getElementById('recent-orders-list').innerHTML =
+      '<div class="empty"><div class="empty-icon">⚠️</div><p>ยังไม่ได้เชื่อมต่อระบบ<br>กด ⚙️ เพื่อตั้งค่า URL</p></div>';
+    document.getElementById('stat-orders').textContent = '—';
+    document.getElementById('stat-revenue').textContent = '—';
+    document.getElementById('stat-unpaid').textContent = '—';
+  }
+}
+
+/**
+ * โหลด OrderDetail ของทุก order แล้วเก็บใน orderDetailsCache
+ * เรียก API getAllOrderDetails ครั้งเดียว (batch) แทนการเรียงทีละออร์เดอร์
+ * ถ้า API ไม่มี endpoint นี้ จะ fallback เรียงทีละ order (สูงสุด 20 ออร์เดอร์ล่าสุด)
+ */
+async function loadAllOrderDetails(orders) {
+  try {
+    // ลอง endpoint batch ก่อน
+    const data = await api({ action: 'getAllOrderDetails' });
+    if (data.details) {
+      // group by OrderNumber
+      data.details.forEach(d => {
+        const key = String(d.OrderNumber);
+        if (!orderDetailsCache[key]) orderDetailsCache[key] = [];
+        orderDetailsCache[key].push(d);
+      });
+      return;
+    }
+  } catch(_) {}
+
+  // Fallback: โหลดเฉพาะ 20 ออร์เดอร์ล่าสุดที่ยังไม่มีใน cache
+  const recent = orders.slice(-20);
+  await Promise.all(recent.map(async o => {
+    const key = String(o.OrderNumber);
+    if (orderDetailsCache[key]) return; // มีแล้ว ข้ามได้
+    try {
+      const d = await api({ action: 'getOrderDetail', orderNumber: o.OrderNumber });
+      orderDetailsCache[key] = d.details || [];
+    } catch(_) {
+      orderDetailsCache[key] = [];
+    }
+  }));
+}
+
+function renderRecentOrders(orders) {
+  const el = document.getElementById('recent-orders-list');
+  if (!orders.length) { el.innerHTML = '<div class="empty"><div class="empty-icon">📋</div><p>ยังไม่มีออร์เดอร์</p></div>'; return; }
+  el.innerHTML = orders.map(o => orderRowHTML(o)).join('');
+}
+
+function orderRowHTML(o) {
+  const badgeCls = o.PaymentStatus === 'ชำระแล้ว' ? 'badge-paid' : o.PaymentStatus === 'มัดจำแล้ว' ? 'badge-pending' : 'badge-unpaid';
+
+  // ดึง items จาก cache orderDetailsCache ถ้ามี ไม่งั้นแสดง round · date แทน
+  const cached = orderDetailsCache[String(o.OrderNumber)];
+  let metaLine = '';
+  if (cached && cached.length > 0) {
+    // แสดงชื่อเมนู ×จำนวน คั่นด้วย  ·  สูงสุด 3 รายการ แล้วตัดด้วย ...
+    const parts = cached.map(d => `${d.Product} ×${d.Qty}`);
+    metaLine = parts.slice(0, 3).join('  ·  ') + (parts.length > 3 ? ' ...' : '');
+  } else {
+    // fallback: round เท่านั้น ไม่แสดง timestamp ดิบ
+    metaLine = o.Round || '—';
+  }
+
+  return `<div class="order-item" onclick="openOrderDetail('${o.OrderNumber}')">
+    <div class="order-num">#${String(o.OrderNumber).slice(-3)}</div>
+    <div class="order-info">
+      <div class="order-customer">${o.Customer}</div>
+      <div class="order-meta">${metaLine}</div>
+    </div>
+    <div class="order-right">
+      <div class="order-total">฿${parseFloat(o.TotalPrice||0).toLocaleString()}</div>
+      <span class="badge ${badgeCls}" style="margin-top:3px;">${o.PaymentStatus || '—'}</span>
+    </div>
+  </div>`;
+}
+
+// ─── ORDERS SCREEN ────────────────────────────────────────
+async function loadOrders() {
+  document.getElementById('orders-list').innerHTML = '<div class="loading"><div class="spinner"></div>กำลังโหลด...</div>';
+  try {
+    const data = await api({ action: 'getOrders' });
+    allOrders = data.orders || [];
+    dynamicRounds = [...new Set(allOrders.map(o => o.Round).filter(Boolean))];
+
+    // populate filter dropdown จาก rounds จริงใน Sheet
+    const sel = document.getElementById('filter-round');
+    sel.innerHTML = '<option value="">ทุกรอบ</option>';
+    [...dynamicRounds].sort().reverse().forEach(r => {
+      const o = document.createElement('option'); o.value=r; o.textContent=r; sel.appendChild(o);
+    });
+
+    // โหลด details สำหรับ cache ก่อน render
+    await loadAllOrderDetails(allOrders);
+    filterOrders();
+  } catch(e) {
+    document.getElementById('orders-list').innerHTML = '<div class="empty"><div class="empty-icon">⚠️</div><p>โหลดไม่ได้ ตรวจสอบการเชื่อมต่อ</p></div>';
+  }
+}
+
+function filterOrders() {
+  const round = document.getElementById('filter-round').value;
+  const filtered = round ? allOrders.filter(o => o.Round === round) : allOrders;
+  const el = document.getElementById('orders-list');
+  if (!filtered.length) { el.innerHTML = '<div class="empty"><div class="empty-icon">📋</div><p>ไม่มีออร์เดอร์</p></div>'; return; }
+  el.innerHTML = [...filtered].reverse().map(o => orderRowHTML(o)).join('');
+}
+
+// ─── ORDER DETAIL ─────────────────────────────────────────
+async function openOrderDetail(orderNum) {
+  currentOrderNum = orderNum;
+  document.getElementById('modal-title').textContent = 'ออร์เดอร์ #' + orderNum;
+  document.getElementById('modal-content').innerHTML = '<div class="loading"><div class="spinner"></div></div>';
+  document.getElementById('detail-modal').classList.add('open');
+  try {
+    const data = await api({ action: 'getOrderDetail', orderNumber: orderNum });
+    const order = allOrders.find(o => String(o.OrderNumber) === String(orderNum));
+    const details = data.details || [];
+
+    // อัปเดต cache ด้วย
+    orderDetailsCache[String(orderNum)] = details;
+
+    const badgeCls = order?.PaymentStatus === 'ชำระแล้ว' ? 'badge-paid' : order?.PaymentStatus === 'มัดจำแล้ว' ? 'badge-pending' : 'badge-unpaid';
+    let html = `<div class="detail-row"><span class="detail-label">ลูกค้า</span><span>${order?.Customer||'—'}</span></div>
+      <div class="detail-row"><span class="detail-label">รอบ</span><span>${order?.Round||'—'}</span></div>
+      <div class="detail-row"><span class="detail-label">วันที่</span><span>${order?.Date||'—'}</span></div>
+      <div class="detail-row"><span class="detail-label">ชำระเงิน</span><span class="badge ${badgeCls}">${order?.PaymentStatus||'—'}</span></div>
+      <div style="margin:14px 0 8px;font-size:13px;font-weight:500;color:var(--text2);">รายการสินค้า</div>`;
+    if (details.length) {
+      details.forEach(d => {
+        html += `<div class="detail-row">
+          <span style="display:flex;align-items:center;gap:6px;">
+            <span style="font-size:12px;color:var(--text3);">✦</span>
+            ${d.Product} <span style="color:var(--text3);">×${d.Qty}</span>
+          </span>
+          <span>฿${parseFloat(d.Price||0).toLocaleString()}</span>
+        </div>`;
+      });
+    } else {
+      html += `<div style="padding:8px 0;font-size:13px;color:var(--text3);">ไม่พบรายละเอียด</div>`;
+    }
+    html += `<div class="summary-total" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);"><span>รวม</span><span>฿${parseFloat(order?.TotalPrice||0).toLocaleString()}</span></div>`;
+    document.getElementById('modal-content').innerHTML = html;
+    const isPaid = order?.PaymentStatus === 'ชำระแล้ว';
+    document.getElementById('modal-toggle-pay').textContent = isPaid ? 'เปลี่ยนเป็น ยังไม่ชำระ' : 'ทำเครื่องหมายชำระแล้ว';
+  } catch(e) {
+    document.getElementById('modal-content').innerHTML = '<p style="color:var(--text3);font-size:14px;">โหลดไม่ได้</p>';
+  }
+}
+
+async function togglePayment() {
+  const order = allOrders.find(o => String(o.OrderNumber) === String(currentOrderNum));
+  if (!order) return;
+  const newStatus = order.PaymentStatus === 'ชำระแล้ว' ? 'ยังไม่ชำระ' : 'ชำระแล้ว';
+  try {
+    await apiPost({ action: 'updatePayment', orderNumber: currentOrderNum, paymentStatus: newStatus });
+    order.PaymentStatus = newStatus;
+    toast('อัปเดตสถานะแล้ว ✓');
+    closeModal();
+    loadOrders();
+  } catch(e) { toast('เกิดข้อผิดพลาด'); }
+}
+
+function closeModal() { document.getElementById('detail-modal').classList.remove('open'); }
+document.getElementById('detail-modal').addEventListener('click', e => { if(e.target === document.getElementById('detail-modal')) closeModal(); });
+
+// ─── NEW ORDER ────────────────────────────────────────────
+function initNewOrder() {
+  // Reset
+  document.getElementById('n-customer').value = '';
+  document.getElementById('n-payment').value = 'ยังไม่ชำระ';
+  Object.keys(qty).forEach(k => delete qty[k]);
+  newOrderStep(1);
+
+  // Populate round select: last round ที่มีใน Sheet + รอบถัดไป (สัปดาห์ถัดไป)
+  const sel = document.getElementById('n-round');
+  sel.innerHTML = '';
+  const roundsForNew = computeNewOrderRounds(allOrders);
+  roundsForNew.forEach(r => {
+    const o = document.createElement('option');
+    o.value = r; o.textContent = r;
+    // default: เลือก activeRound ถ้ามี, ไม่งั้นเลือกอันสุดท้าย (รอบถัดไป)
+    if (r === activeRound) o.selected = true;
+    sel.appendChild(o);
+  });
+  // ถ้าไม่มีรอบที่ตรงกับ activeRound ให้เลือกรอบสุดท้ายใน list
+  if (!roundsForNew.includes(activeRound) && roundsForNew.length) {
+    sel.value = roundsForNew[roundsForNew.length - 1];
+  }
+
+  // Load products for picker
+  loadProductPicker();
+}
+
+async function loadProductPicker() {
+  const container = document.getElementById('product-picker');
+  try {
+    if (!allProducts.length) {
+      const data = await api({ action: 'getProducts' });
+      allProducts = data.products || [];
+    }
+    if (!allProducts.length) { container.innerHTML = '<div class="empty"><p>ยังไม่มีเมนู กรุณาเพิ่มเมนูก่อน</p></div>'; return; }
+    allProducts.forEach(p => { if (!qty[p.ProductID]) qty[p.ProductID] = 0; });
+    renderPicker();
+  } catch(e) {
+    container.innerHTML = '<div class="empty"><p>โหลดเมนูไม่ได้</p></div>';
+  }
+}
+
+function renderPicker() {
+  const container = document.getElementById('product-picker');
+  container.innerHTML = allProducts.map(p => `
+    <div class="product-row ${qty[p.ProductID]>0?'selected':''}" id="row-${p.ProductID}">
+      <div style="flex:1;">
+        <div class="product-name">${p.ProductName}</div>
+        <div class="product-price">฿${parseFloat(p.Price).toLocaleString()} / ชิ้น</div>
+      </div>
+      <div class="qty-control">
+        <button class="qty-btn" onclick="changeQty('${p.ProductID}', ${p.Price}, -1)">−</button>
+        <span class="qty-num" id="qty-${p.ProductID}">${qty[p.ProductID]}</span>
+        <button class="qty-btn" onclick="changeQty('${p.ProductID}', ${p.Price}, 1)">+</button>
+      </div>
+    </div>`).join('');
+  updateOrderSummary();
+}
+
+function changeQty(id, price, delta) {
+  qty[id] = Math.max(0, (qty[id]||0) + delta);
+  const numEl = document.getElementById('qty-' + id);
+  if (numEl) numEl.textContent = qty[id];
+  const rowEl = document.getElementById('row-' + id);
+  if (rowEl) rowEl.classList.toggle('selected', qty[id] > 0);
+  updateOrderSummary();
+}
+
+function updateOrderSummary() {
+  let totalQty = 0, totalPrice = 0;
+  allProducts.forEach(p => {
+    const q = qty[p.ProductID] || 0;
+    totalQty += q;
+    totalPrice += q * parseFloat(p.Price);
+  });
+  document.getElementById('n-total-qty').textContent = totalQty + ' ชิ้น';
+  document.getElementById('n-total-price').textContent = '฿' + totalPrice.toLocaleString();
+}
+
+function newOrderStep(step) {
+  [1,2,3].forEach(i => {
+    document.getElementById('new-step' + i).style.display = i===step ? 'block' : 'none';
+    document.getElementById('s' + i).classList.toggle('done', i <= step);
+  });
+  if (step === 3) buildConfirm();
+  window.scrollTo(0,0);
+}
+
+function buildConfirm() {
+  document.getElementById('c-customer').textContent = document.getElementById('n-customer').value || '(ไม่ระบุ)';
+  document.getElementById('c-round').textContent = document.getElementById('n-round').value;
+  document.getElementById('c-payment').textContent = document.getElementById('n-payment').value;
+  let html = '', total = 0;
+  allProducts.forEach(p => {
+    const q = qty[p.ProductID] || 0;
+    if (q > 0) {
+      const sub = q * parseFloat(p.Price);
+      total += sub;
+      html += `<div class="detail-row" style="padding:10px 16px;"><span>${p.ProductName} ×${q}</span><span>฿${sub.toLocaleString()}</span></div>`;
+    }
+  });
+  document.getElementById('confirm-items').innerHTML = html || '<div style="padding:16px;font-size:14px;color:var(--text3);">ยังไม่ได้เลือกเมนู</div>';
+  document.getElementById('c-total').textContent = '฿' + total.toLocaleString();
+}
+
+async function submitOrder() {
+  const btn = document.getElementById('submit-btn');
+  btn.disabled = true; btn.textContent = 'กำลังบันทึก...';
+  const customer = document.getElementById('n-customer').value.trim();
+  const round = document.getElementById('n-round').value;
+  const payment = document.getElementById('n-payment').value;
+  if (!customer) { toast('กรุณาใส่ชื่อลูกค้า'); btn.disabled=false; btn.textContent='บันทึกออร์เดอร์ ✓'; return; }
+  const items = allProducts.filter(p => (qty[p.ProductID]||0) > 0).map(p => ({ productId: p.ProductID, productName: p.ProductName, qty: qty[p.ProductID], price: parseFloat(p.Price) * qty[p.ProductID] }));
+  if (!items.length) { toast('กรุณาเลือกเมนูอย่างน้อย 1 รายการ'); btn.disabled=false; btn.textContent='บันทึกออร์เดอร์ ✓'; return; }
+  const total = items.reduce((s,i) => s + i.price, 0);
+  try {
+    await apiPost({ action: 'addOrder', customer, round, paymentStatus: payment, totalPrice: total, items, date: new Date().toLocaleDateString('th-TH') });
+    toast('บันทึกออร์เดอร์สำเร็จ ✓');
+    setTimeout(() => { showScreen('home'); loadDashboard(); }, 800);
+  } catch(e) {
+    toast('เกิดข้อผิดพลาด กรุณาลองใหม่');
+  }
+  btn.disabled=false; btn.textContent='บันทึกออร์เดอร์ ✓';
+}
+
+// ─── PRODUCTS ─────────────────────────────────────────────
+async function loadProducts() {
+  document.getElementById('products-list').innerHTML = '<div class="loading"><div class="spinner"></div>กำลังโหลด...</div>';
+  try {
+    const data = await api({ action: 'getProducts' });
+    allProducts = data.products || [];
+    renderProductList();
+  } catch(e) {
+    document.getElementById('products-list').innerHTML = '<div class="empty"><p>โหลดไม่ได้</p></div>';
+  }
+}
+
+function renderProductList() {
+  const el = document.getElementById('products-list');
+  if (!allProducts.length) { el.innerHTML = '<div class="empty"><div class="empty-icon">🍪</div><p>ยังไม่มีเมนู กด "+ เพิ่มเมนู"</p></div>'; return; }
+  el.innerHTML = allProducts.map(p => `
+    <div class="prod-item">
+      <div class="prod-icon">🍪</div>
+      <div class="prod-detail">
+        <div class="prod-name">${p.ProductName}</div>
+        <div class="prod-id">ID: ${p.ProductID}</div>
+      </div>
+      <div class="prod-price">฿${parseFloat(p.Price).toLocaleString()}</div>
+    </div>`).join('');
+}
+
+function openAddProduct() {
+  const f = document.getElementById('add-product-form');
+  f.style.display = f.style.display === 'none' ? 'block' : 'none';
+  document.getElementById('p-id').value = 'P' + String(allProducts.length + 1).padStart(3,'0');
+}
+
+async function saveProduct() {
+  const id = document.getElementById('p-id').value.trim();
+  const name = document.getElementById('p-name').value.trim();
+  const price = document.getElementById('p-price').value.trim();
+  if (!id || !name || !price) { toast('กรุณากรอกข้อมูลให้ครบ'); return; }
+  try {
+    await apiPost({ action: 'addProduct', productId: id, productName: name, price: parseFloat(price) });
+    toast('เพิ่มเมนูสำเร็จ ✓');
+    document.getElementById('add-product-form').style.display = 'none';
+    loadProducts();
+  } catch(e) { toast('เกิดข้อผิดพลาด'); }
+}
+
+// ─── TOAST ────────────────────────────────────────────────
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2500);
+}
+
+// ─── INIT ─────────────────────────────────────────────────
+(function init() {
+  if (SCRIPT_URL) {
+    document.getElementById('config-overlay').style.display = 'none';
+    const shop = SHOP_NAME.split(' ');
+    document.getElementById('shop-name-header').innerHTML = shop[0] + ' <span>' + (shop.slice(1).join(' ') || 'Manager') + '</span>';
+    loadDashboard();
+  }
+})();
+</script>
+</body>
+</html>
